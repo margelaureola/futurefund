@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Future Fund — Retirement Tracker</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #ffffff;
+      --bg-secondary: #f5f5f3;
+      --bg-tertiary: #ededeb;
+      --text: #1a1a18;
+      --text-secondary: #6b6b67;
+      --border: rgba(0,0,0,0.12);
+      --border-md: rgba(0,0,0,0.2);
+      --green: #1D9E75;
+      --green-light: #E1F5EE;
+      --green-dark: #0F6E56;
+      --blue: #185FA5;
+      --blue-light: #E6F1FB;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1c1c1a;
+        --bg-secondary: #2a2a28;
+        --bg-tertiary: #333331;
+        --text: #f0ede8;
+        --text-secondary: #9a9a96;
+        --border: rgba(255,255,255,0.1);
+        --border-md: rgba(255,255,255,0.18);
+      }
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg-tertiary);
+      color: var(--text);
+      min-height: 100vh;
+      font-size: 16px;
+      line-height: 1.6;
+    }
+
+    .topbar {
+      background: var(--bg);
+      border-bottom: 0.5px solid var(--border);
+      padding: 0 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 56px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    .topbar-brand { font-size: 17px; font-weight: 500; }
+    .topbar-brand span { color: var(--green); }
+
+    .tabs { display: flex; gap: 0; }
+    .tab {
+      padding: 0 20px;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      font-size: 14px;
+      cursor: pointer;
+      border: none;
+      background: none;
+      color: var(--text-secondary);
+      border-bottom: 2px solid transparent;
+      transition: color 0.15s;
+    }
+    .tab.active { color: var(--text); border-bottom-color: var(--text); font-weight: 500; }
+    .tab:hover { color: var(--text); }
+
+    .container { max-width: 760px; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-bottom: 1.5rem;
+    }
+
+    .metric {
+      background: var(--bg);
+      border-radius: var(--radius-md);
+      padding: 1rem;
+      border: 0.5px solid var(--border);
+    }
+    .metric-label { font-size: 12px; color: var(--text-secondary); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .metric-value { font-size: 22px; font-weight: 500; }
+    .metric-value.green { color: var(--green); }
+    .metric-value.blue { color: var(--blue); }
+
+    .card {
+      background: var(--bg);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.25rem;
+      margin-bottom: 1rem;
+    }
+    .card h3 { font-size: 15px; font-weight: 500; margin-bottom: 1rem; }
+
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+    @media (max-width: 500px) { .form-row { grid-template-columns: 1fr; } }
+
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group label { font-size: 13px; color: var(--text-secondary); }
+    .form-group input,
+    .form-group select {
+      padding: 9px 12px;
+      font-size: 14px;
+      border: 0.5px solid var(--border-md);
+      border-radius: var(--radius-md);
+      background: var(--bg-secondary);
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .form-group input:focus,
+    .form-group select:focus { border-color: var(--green); }
+
+    .btn {
+      padding: 9px 18px;
+      font-size: 14px;
+      border: 0.5px solid var(--border-md);
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      background: transparent;
+      color: var(--text);
+      transition: background 0.15s;
+    }
+    .btn:hover { background: var(--bg-secondary); }
+    .btn-primary { background: var(--text); color: var(--bg); border-color: var(--text); }
+    .btn-primary:hover { opacity: 0.85; background: var(--text); }
+    .btn-sm { padding: 5px 12px; font-size: 12px; }
+    .btn-danger { color: #c0392b; border-color: #c0392b; }
+    .btn-danger:hover { background: #fff0ee; }
+
+    .search-bar {
+      width: 100%;
+      padding: 9px 12px;
+      font-size: 14px;
+      border: 0.5px solid var(--border-md);
+      border-radius: var(--radius-md);
+      background: var(--bg-secondary);
+      color: var(--text);
+      margin-bottom: 1rem;
+      outline: none;
+    }
+    .search-bar:focus { border-color: var(--green); }
+
+    .employee-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 14px 0;
+      border-bottom: 0.5px solid var(--border);
+    }
+    .employee-row:last-child { border-bottom: none; }
+
+    .avatar {
+      width: 38px; height: 38px;
+      border-radius: 50%;
+      background: var(--blue-light);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 500; color: var(--blue);
+      flex-shrink: 0;
+    }
+
+    .employee-info { flex: 1; min-width: 0; }
+    .employee-name { font-size: 14px; font-weight: 500; margin-bottom: 3px; }
+    .employee-meta { font-size: 12px; color: var(--text-secondary); margin-bottom: 5px; }
+
+    .employee-amounts { text-align: right; flex-shrink: 0; }
+    .amount-total { font-size: 15px; font-weight: 500; }
+    .amount-breakdown { font-size: 11px; color: var(--text-secondary); margin-bottom: 6px; }
+
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: var(--radius-md);
+      font-weight: 500;
+      margin-right: 4px;
+    }
+    .badge-PH { background: #E1F5EE; color: #0F6E56; }
+    .badge-US { background: #E6F1FB; color: #185FA5; }
+    .badge-CN { background: #FAEEDA; color: #854F0B; }
+    .badge-MK { background: #EEEDFE; color: #534AB7; }
+    .badge-CA { background: #EAF3DE; color: #3B6D11; }
+    .badge-BR { background: #FAECE7; color: #993C1D; }
+
+    .milestone-chip {
+      display: inline-flex; align-items: center; gap: 3px;
+      font-size: 11px; padding: 2px 7px;
+      border-radius: var(--radius-md); margin-right: 3px;
+    }
+    .chip-done { background: #E1F5EE; color: #0F6E56; }
+    .chip-next { background: var(--bg-secondary); color: var(--text-secondary); }
+
+    .milestone-bar {
+      height: 5px;
+      background: var(--bg-secondary);
+      border-radius: 3px;
+      margin-top: 5px;
+      overflow: hidden;
+    }
+    .milestone-fill { height: 100%; background: var(--green); border-radius: 3px; transition: width 0.4s; }
+
+    .empty { text-align: center; padding: 2.5rem; color: var(--text-secondary); font-size: 14px; }
+
+    .top-up-form { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
+    .top-up-form input {
+      flex: 1; padding: 8px 12px; font-size: 14px;
+      border: 0.5px solid var(--border-md);
+      border-radius: var(--radius-md);
+      background: var(--bg-secondary);
+      color: var(--text);
+      outline: none;
+    }
+    .top-up-form input:focus { border-color: var(--green); }
+
+    .milestone-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 0;
+      border-bottom: 0.5px solid var(--border);
+    }
+    .milestone-item:last-child { border-bottom: none; }
+    .milestone-icon {
+      width: 30px; height: 30px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; flex-shrink: 0;
+    }
+    .icon-done { background: var(--green-light); color: var(--green-dark); }
+    .icon-pending { background: var(--bg-secondary); color: var(--text-secondary); }
+
+    .toast {
+      position: fixed; bottom: 24px; right: 24px;
+      background: var(--text); color: var(--bg);
+      padding: 10px 18px; border-radius: var(--radius-md);
+      font-size: 13px; opacity: 0;
+      transition: opacity 0.3s; pointer-events: none; z-index: 200;
+    }
+    .toast.show { opacity: 1; }
+
+    .divider { height: 0.5px; background: var(--border); margin: 1rem 0; }
+
+    .pin-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.5);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 100;
+    }
+    .pin-box {
+      background: var(--bg);
+      border-radius: var(--radius-lg);
+      padding: 2rem;
+      width: 320px;
+      text-align: center;
+    }
+    .pin-box h2 { font-size: 18px; font-weight: 500; margin-bottom: 8px; }
+    .pin-box p { font-size: 13px; color: var(--text-secondary); margin-bottom: 1.25rem; }
+    .pin-box input {
+      width: 100%; padding: 10px 12px; font-size: 16px; text-align: center;
+      border: 0.5px solid var(--border-md); border-radius: var(--radius-md);
+      background: var(--bg-secondary); color: var(--text);
+      letter-spacing: 0.3em; margin-bottom: 1rem; outline: none;
+    }
+    .pin-error { color: #c0392b; font-size: 13px; margin-bottom: 8px; }
+
+    .row-actions { display: flex; gap: 6px; margin-top: 6px; justify-content: flex-end; }
+
+    .section-label {
+      font-size: 12px; font-weight: 500;
+      text-transform: uppercase; letter-spacing: 0.05em;
+      color: var(--text-secondary); margin-bottom: 10px;
+    }
+
+    .history-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 0; border-bottom: 0.5px solid var(--border);
+      font-size: 13px;
+    }
+    .history-item:last-child { border-bottom: none; }
+  </style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-brand">Future <span>Fund</span></div>
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('hr')">HR Dashboard</button>
+    <button class="tab" onclick="switchTab('employee')">My Fund</button>
+  </div>
+</div>
+
+<div class="container">
+  <div id="tab-hr">
+    <div class="cards-grid" id="summary-cards"></div>
+
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem">
+        <h3 style="margin:0">Team contributions</h3>
+        <button class="btn btn-sm btn-primary" onclick="showAddForm()">+ Add employee</button>
+      </div>
+      <input class="search-bar" type="text" id="search-input" placeholder="Search by name or country..." oninput="renderList(this.value)">
+      <div id="employee-list"></div>
+    </div>
+
+    <div class="card" id="add-form" style="display:none">
+      <h3>Add employee</h3>
+      <div class="form-row">
+        <div class="form-group"><label>Full name</label><input type="text" id="f-name" placeholder="e.g. Maria Santos"></div>
+        <div class="form-group">
+          <label>Country</label>
+          <select id="f-country">
+            <option value="PH">🇵🇭 Philippines</option>
+            <option value="US">🇺🇸 United States</option>
+            <option value="CN">🇨🇳 China</option>
+            <option value="MK">🇲🇰 Macedonia</option>
+            <option value="CA">🇨🇦 Canada</option>
+            <option value="BR">🇧🇷 Brazil</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Start date</label><input type="date" id="f-start"></div>
+        <div class="form-group"><label>Monthly company contribution (USD)</label><input type="number" id="f-monthly" placeholder="e.g. 40" min="0"></div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:4px">
+        <button class="btn btn-primary" onclick="addEmployee()">Save</button>
+        <button class="btn" onclick="document.getElementById('add-form').style.display='none'">Cancel</button>
+      </div>
+    </div>
+
+    <div class="card" id="update-form" style="display:none">
+      <h3>Update contribution</h3>
+      <div class="form-row">
+        <div class="form-group"><label>Employee</label><input type="text" id="u-name" readonly></div>
+        <div class="form-group"><label>Amount to add (USD)</label><input type="number" id="u-amount" placeholder="e.g. 40" min="0"></div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:4px">
+        <button class="btn btn-primary" onclick="submitUpdate()">Add contribution</button>
+        <button class="btn" onclick="document.getElementById('update-form').style.display='none'">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="tab-employee" style="display:none">
+    <div class="card">
+      <h3>Select your profile</h3>
+      <div class="form-group">
+        <label>Your name</label>
+        <select id="emp-select" onchange="loadMyFund()">
+          <option value="">— Select your name —</option>
+        </select>
+      </div>
+    </div>
+    <div id="my-fund-view"></div>
+  </div>
+</div>
+
+<div id="pin-overlay" class="pin-overlay" style="display:none">
+  <div class="pin-box">
+    <h2>HR Access</h2>
+    <p>Enter your PIN to access the HR dashboard</p>
+    <input type="password" id="pin-input" maxlength="6" placeholder="••••••" onkeydown="if(event.key==='Enter')checkPin()">
+    <div class="pin-error" id="pin-error" style="display:none">Incorrect PIN. Try again.</div>
+    <button class="btn btn-primary" style="width:100%" onclick="checkPin()">Unlock</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const HR_PIN = '1234';
+const STORAGE_KEY = 'futurefund_data_v2';
+let state = { employees: [] };
+let updateIdx = -1;
+let hrUnlocked = false;
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) state = JSON.parse(raw);
+  } catch(e) {}
+  render();
+}
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function initials(name) {
+  return name.trim().split(/\s+/).map(w => w[0]).join('').toUpperCase().slice(0,2);
+}
+
+function countryFlag(c) {
+  const map = { PH:'🇵🇭', US:'🇺🇸', CN:'🇨🇳', MK:'🇲🇰', CA:'🇨🇦', BR:'🇧🇷' };
+  return map[c] || '';
+}
+
+function daysSince(d) {
+  if (!d) return 0;
+  return Math.floor((Date.now() - new Date(d)) / 86400000);
+}
+
+const MILESTONES = [
+  { label: 'Year 1', days: 365 },
+  { label: 'Year 3', days: 1095 },
+  { label: 'Year 5', days: 1825 }
+];
+
+function milestoneInfo(dateStr) {
+  const days = daysSince(dateStr);
+  const achieved = MILESTONES.filter(m => days >= m.days);
+  const next = MILESTONES.find(m => days < m.days);
+  const pct = next ? Math.min(100, Math.round((days / next.days) * 100)) : 100;
+  return { achieved, next, pct, days };
+}
+
+function renderSummary() {
+  const emps = state.employees;
+  const totalCo = emps.reduce((s,e) => s + (e.companyTotal||0), 0);
+  const totalEmp = emps.reduce((s,e) => s + (e.employeeTotal||0), 0);
+  document.getElementById('summary-cards').innerHTML = `
+    <div class="metric"><div class="metric-label">Employees</div><div class="metric-value">${emps.length}</div></div>
+    <div class="metric"><div class="metric-label">Company contributed</div><div class="metric-value blue">$${totalCo.toLocaleString()}</div></div>
+    <div class="metric"><div class="metric-label">Employee top-ups</div><div class="metric-value green">$${totalEmp.toLocaleString()}</div></div>
+    <div class="metric"><div class="metric-label">Combined fund</div><div class="metric-value">$${(totalCo+totalEmp).toLocaleString()}</div></div>
+  `;
+}
+
+function renderList(filter = '') {
+  const list = document.getElementById('employee-list');
+  let emps = state.employees.map((e,i) => ({...e, _i: i}));
+  if (filter) emps = emps.filter(e => e.name.toLowerCase().includes(filter.toLowerCase()) || e.country.toLowerCase().includes(filter.toLowerCase()));
+  if (!emps.length) {
+    list.innerHTML = '<div class="empty">No employees yet. Add your first team member above.</div>';
+    return;
+  }
+  list.innerHTML = emps.map(e => {
+    const { achieved, next, pct } = milestoneInfo(e.startDate);
+    const total = (e.companyTotal||0) + (e.employeeTotal||0);
+    const chips = achieved.map(m => `<span class="milestone-chip chip-done">✓ ${m.label}</span>`).join('');
+    const nextChip = next
+      ? `<span class="milestone-chip chip-next">Next: ${next.label} (${pct}%)</span>`
+      : `<span class="milestone-chip chip-done">✓ All milestones</span>`;
+    return `
+    <div class="employee-row">
+      <div class="avatar">${initials(e.name)}</div>
+      <div class="employee-info">
+        <div class="employee-name">${e.name} <span class="badge badge-${e.country}">${countryFlag(e.country)} ${e.country}</span></div>
+        <div class="employee-meta">${chips}${nextChip}</div>
+        <div class="milestone-bar"><div class="milestone-fill" style="width:${pct}%"></div></div>
+      </div>
+      <div class="employee-amounts">
+        <div class="amount-total">$${total.toLocaleString()}</div>
+        <div class="amount-breakdown">Co: $${(e.companyTotal||0).toLocaleString()} | Me: $${(e.employeeTotal||0).toLocaleString()}</div>
+        <div class="row-actions">
+          <button class="btn btn-sm" onclick="showUpdateForm(${e._i})">+ Add</button>
+          <button class="btn btn-sm btn-danger" onclick="removeEmployee(${e._i})">Remove</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function render() {
+  renderSummary();
+  renderList(document.getElementById('search-input')?.value || '');
+  populateEmpSelect();
+}
+
+function switchTab(tab) {
+  if (tab === 'hr' && !hrUnlocked) {
+    document.getElementById('pin-overlay').style.display = 'flex';
+    return;
+  }
+  document.getElementById('tab-hr').style.display = tab === 'hr' ? '' : 'none';
+  document.getElementById('tab-employee').style.display = tab === 'employee' ? '' : 'none';
+  document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', (i===0&&tab==='hr')||(i===1&&tab==='employee')));
+  if (tab === 'employee') populateEmpSelect();
+}
+
+function checkPin() {
+  const input = document.getElementById('pin-input').value;
+  if (input === HR_PIN) {
+    hrUnlocked = true;
+    document.getElementById('pin-overlay').style.display = 'none';
+    document.getElementById('pin-input').value = '';
+    document.getElementById('pin-error').style.display = 'none';
+    document.getElementById('tab-hr').style.display = '';
+    document.getElementById('tab-employee').style.display = 'none';
+    document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', i===0));
+  } else {
+    document.getElementById('pin-error').style.display = 'block';
+    document.getElementById('pin-input').value = '';
+  }
+}
+
+function showAddForm() {
+  document.getElementById('add-form').style.display = '';
+  document.getElementById('update-form').style.display = 'none';
+  document.getElementById('f-name').focus();
+}
+
+function addEmployee() {
+  const name = document.getElementById('f-name').value.trim();
+  const country = document.getElementById('f-country').value;
+  const startDate = document.getElementById('f-start').value;
+  const monthly = parseFloat(document.getElementById('f-monthly').value) || 0;
+  if (!name) { toast('Please enter a name'); return; }
+  state.employees.push({ name, country, startDate, monthlyCompany: monthly, companyTotal: 0, employeeTotal: 0, history: [] });
+  saveState();
+  render();
+  document.getElementById('add-form').style.display = 'none';
+  document.getElementById('f-name').value = '';
+  document.getElementById('f-monthly').value = '';
+  document.getElementById('f-start').value = '';
+  toast(`${name} added to Future Fund`);
+}
+
+function removeEmployee(idx) {
+  const name = state.employees[idx].name;
+  if (!confirm(`Remove ${name} from Future Fund?`)) return;
+  state.employees.splice(idx, 1);
+  saveState();
+  render();
+  toast(`${name} removed`);
+}
+
+function showUpdateForm(idx) {
+  updateIdx = idx;
+  document.getElementById('u-name').value = state.employees[idx].name;
+  document.getElementById('u-amount').value = '';
+  document.getElementById('update-form').style.display = '';
+  document.getElementById('add-form').style.display = 'none';
+  document.getElementById('u-amount').focus();
+}
+
+function submitUpdate() {
+  const amt = parseFloat(document.getElementById('u-amount').value) || 0;
+  if (amt <= 0) { toast('Enter a valid amount'); return; }
+  const e = state.employees[updateIdx];
+  e.companyTotal = (e.companyTotal || 0) + amt;
+  if (!e.history) e.history = [];
+  e.history.push({ type: 'company', amount: amt, date: new Date().toLocaleDateString() });
+  saveState();
+  render();
+  document.getElementById('update-form').style.display = 'none';
+  toast('Contribution updated');
+}
+
+function populateEmpSelect() {
+  const sel = document.getElementById('emp-select');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">— Select your name —</option>' +
+    state.employees.map((e,i) => `<option value="${i}">${e.name} ${countryFlag(e.country)}</option>`).join('');
+  if (cur !== '') sel.value = cur;
+}
+
+function loadMyFund() {
+  const idx = parseInt(document.getElementById('emp-select').value);
+  const view = document.getElementById('my-fund-view');
+  if (isNaN(idx) || idx < 0) { view.innerHTML = ''; return; }
+  const e = state.employees[idx];
+  const { achieved, next, pct, days } = milestoneInfo(e.startDate);
+  const total = (e.companyTotal||0) + (e.employeeTotal||0);
+
+  const historyRows = (e.history||[]).slice(-5).reverse().map(h =>
+    `<div class="history-item"><span>${h.type === 'company' ? 'Company contribution' : 'Your top-up'}</span><span style="font-weight:500;color:${h.type==='company'?'var(--blue)':'var(--green)'}">+$${h.amount.toLocaleString()}</span><span style="color:var(--text-secondary)">${h.date}</span></div>`
+  ).join('') || '<div style="font-size:13px;color:var(--text-secondary);padding:8px 0">No history yet</div>';
+
+  view.innerHTML = `
+    <div class="cards-grid">
+      <div class="metric"><div class="metric-label">Company contributed</div><div class="metric-value blue">$${(e.companyTotal||0).toLocaleString()}</div></div>
+      <div class="metric"><div class="metric-label">Your top-ups</div><div class="metric-value green">$${(e.employeeTotal||0).toLocaleString()}</div></div>
+      <div class="metric"><div class="metric-label">Total fund</div><div class="metric-value">$${total.toLocaleString()}</div></div>
+    </div>
+
+    <div class="card">
+      <h3>Milestone tracker</h3>
+      ${MILESTONES.map(m => {
+        const done = days >= m.days;
+        const active = next && next.label === m.label;
+        return `<div class="milestone-item">
+          <div class="milestone-icon ${done ? 'icon-done' : 'icon-pending'}">${done ? '✓' : '○'}</div>
+          <div style="flex:1">
+            <div style="font-size:14px;font-weight:${active?'500':'400'}">${m.label}</div>
+            ${active ? `<div class="milestone-bar" style="margin-top:5px"><div class="milestone-fill" style="width:${pct}%"></div></div>` : ''}
+          </div>
+          <div style="font-size:12px;color:${done?'var(--green-dark)':'var(--text-secondary)'}">${done ? 'Achieved' : active ? `${pct}% there` : 'Upcoming'}</div>
+        </div>`;
+      }).join('')}
+    </div>
+
+    <div class="card">
+      <h3>Add your top-up</h3>
+      <p style="font-size:13px;color:var(--text-secondary);margin-bottom:12px">Contribute voluntarily and the company matches it up to the agreed cap.</p>
+      <div class="top-up-form">
+        <input type="number" id="topup-amt" placeholder="Amount in USD" min="1">
+        <button class="btn btn-primary" onclick="addTopUp(${idx})">Add top-up</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-label">Recent activity</div>
+      ${historyRows}
+    </div>
+  `;
+}
+
+function addTopUp(idx) {
+  const amt = parseFloat(document.getElementById('topup-amt').value) || 0;
+  if (amt <= 0) { toast('Enter a valid amount'); return; }
+  const e = state.employees[idx];
+  e.employeeTotal = (e.employeeTotal || 0) + amt;
+  if (!e.history) e.history = [];
+  e.history.push({ type: 'employee', amount: amt, date: new Date().toLocaleDateString() });
+  saveState();
+  render();
+  loadMyFund();
+  toast('Top-up recorded!');
+}
+
+loadState();
+</script>
+</body>
+</html>
